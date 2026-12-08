@@ -341,9 +341,9 @@ def read_gates_status(path, wb=None):
                 if not isinstance(raw, str):
                     continue
                 t = norm(raw).translate(AR_DIGITS)
-                if t == 'updated sn' and code_col is None:
+                if t in ('updated sn', norm('رقم المشروع')) and code_col is None:
                     code_col = c
-                m = re.match(r'^تاريخ بوابه\s*([1-8])\s*المخطط', t)
+                m = re.match(r'^(?:تاريخ|نهايه) بوابه\s*([1-8])\s*المخطط', t)
                 if m:
                     plan.setdefault(int(m.group(1)), c); continue
                 m = re.match(r'^بوابه\s*([1-8])\b\s*(.*)$', t)

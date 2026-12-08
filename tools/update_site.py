@@ -27,7 +27,11 @@ def classify(path):
                     return 'gates'
     finally:
         wb.close()
-    return None
+    try:                                                   # a stage-gate tracker ("رقم المشروع" + "بوابة 1"...)
+        ingest.read_gates_status(path)
+        return 'gates'
+    except Exception:
+        return None
 
 
 def modified(path, root):
