@@ -100,7 +100,7 @@ def main():
         if missing:
             raise ingest.IngestError('the drop folder needs both files; missing: ' + ', '.join('weekly progress file' if m == 'weekly' else 'gates schedule file' for m in missing))
         # nothing new since the last run (same files, same code) -> nothing to do
-        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + '|' + '|'.join(sha(p) for p in sorted(glob.glob(os.path.join(drop, '*.html')))) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py')) + build_site.read(os.path.join(HERE, 'overrides.json'))).encode()).hexdigest()
+        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + '|' + '|'.join(sha(p) for p in sorted(glob.glob(os.path.join(drop, '*.html')))) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py')) + build_site.read(os.path.join(HERE, 'overrides.json')) + (build_site.read(os.path.join(HERE, 'mom_latest.json')) if os.path.exists(os.path.join(HERE, 'mom_latest.json')) else '')).encode()).hexdigest()
         old = json.load(open(state_path)) if os.path.exists(state_path) else {}
         if old.get('key') == key and os.path.exists(os.path.join(root, 'index.html')) and not a.force:
             print(f"No change: the {len(cands['weekly']) + len(cands['gates'])} files in drop/ were already processed.")
@@ -148,6 +148,16 @@ def main():
                 import mom as _mom; momjs = _mom.js(p)[0]; break
             except Exception as e:
                 ignored.append({'file': os.path.basename(p), 'kind': 'mom', 'why': why(e)})
+        latest_mom = os.path.join(HERE, 'mom_latest.json')                    # minutes transcribed by hand from a PDF: their groups go first
+        if os.path.exists(latest_mom):
+            try:
+                lm = json.load(open(latest_mom, encoding='utf-8'))
+                base = json.loads(momjs[len('const MOM = '):].rstrip().rstrip(';')) if momjs else {'title': lm['title'], 'titleAr': lm['titleAr'], 'groups': []}
+                base['meeting'] = lm['meeting']; base['latest'] = lm['latest']
+                base['groups'] = lm['groups'] + [g for g in base.get('groups', []) if g['title'] not in {x['title'] for x in lm['groups']}]
+                momjs = 'const MOM = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n'
+            except Exception as e:
+                ignored.append({'file': 'mom_latest.json', 'kind': 'mom', 'why': why(e)})
         meetjs = ''
         if cands.get('minutes') and cands.get('support'):                    # the weekly meeting presentations (uploaded by hand each week): newest of each
             try:
