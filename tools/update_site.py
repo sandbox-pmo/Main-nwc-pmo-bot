@@ -100,7 +100,7 @@ def main():
         if missing:
             raise ingest.IngestError('the drop folder needs both files; missing: ' + ', '.join('weekly progress file' if m == 'weekly' else 'gates schedule file' for m in missing))
         # nothing new since the last run (same files, same code) -> nothing to do
-        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py')) + build_site.read(os.path.join(HERE, 'overrides.json'))).encode()).hexdigest()
+        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + '|' + '|'.join(sha(p) for p in sorted(glob.glob(os.path.join(drop, '*.html')))) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py')) + build_site.read(os.path.join(HERE, 'overrides.json'))).encode()).hexdigest()
         old = json.load(open(state_path)) if os.path.exists(state_path) else {}
         if old.get('key') == key and os.path.exists(os.path.join(root, 'index.html')) and not a.force:
             print(f"No change: the {len(cands['weekly']) + len(cands['gates'])} files in drop/ were already processed.")
@@ -130,7 +130,14 @@ def main():
         if ignored:                                                           # (a late weekly failure is not in the notes yet: build once more with the full list)
             res = ingest.ingest(weekly, gates, repo, ignored=ignored, extra_gates=extras)
         whjs = ''
-        for p in cands.get('wh', []):                                         # the White Helmet database (optional): newest readable one
+        import glob as _g, wh_cc as _whcc
+        ccs = [p for p in sorted(_g.glob(os.path.join(drop, '*.html')), key=lambda p: os.path.getmtime(p), reverse=True) if _whcc.is_cc(p)]
+        if ccs:                                                               # the Command Center export (newest) is the White Helmet source
+            try:
+                whjs = _whcc.js(ccs[0], res['projects'])[0]
+            except Exception as e:
+                ignored.append({'file': os.path.basename(ccs[0]), 'kind': 'wh', 'why': why(e)})
+        for p in ([] if ccs and whjs else cands.get('wh', [])):                                         # the White Helmet database (optional): newest readable one
             try:
                 import wh as _wh; whjs = _wh.js(p)[0]; break
             except Exception as e:
