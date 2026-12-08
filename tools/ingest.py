@@ -404,6 +404,7 @@ def ingest(weekly_path, gates_path, repo='', built=None, ignored=None, extra_gat
     cell = lambda r, k: ws.cell(r, F[k]).value
     projects, pf_rows = [], []
     unmatched, matched_by_po = [], 0
+    rows = [(r, po) for r, po in rows if po not in OVR.get('excludedPO', [])]     # contracts deleted from the register (tools/overrides.json)
     for ordn, (r, po) in enumerate(rows):
         st = clean(cell(r, 'status'))
         if st not in STATUS:

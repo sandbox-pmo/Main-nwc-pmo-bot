@@ -15,6 +15,9 @@ def region(s):
     if 'تبوك' in t: return 'Tabuk'
     if 'المدينة' in t: return 'Madinah'
     return 'Other'
+import json as _json, os
+_EXCL = set(_json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json'), encoding='utf-8')).get('excludedPO', []))
+
 def month(v):
     if isinstance(v, datetime.datetime): return (v.year, v.month)
     m = re.match(r'(\d{4})-(\d{2})', str(v or ''))
@@ -24,6 +27,7 @@ def build(path):
     fp = wb[SHEET_FP]; P = []; byPno = {}; byPo = {}
     for r in range(2, fp.max_row + 1):
         if not (fp.cell(r, 1).value or fp.cell(r, 2).value or fp.cell(r, 3).value): continue
+        if clean(fp.cell(r, 2).value) in _EXCL: continue                       # contracts deleted from the register (tools/overrides.json)
         p = dict(po=clean(fp.cell(r, 2).value), pno=clean(fp.cell(r, 3).value), name=clean(fp.cell(r, 5).value), region=region(fp.cell(r, 6).value),
                  reports=int(fp.cell(r, 9).value or 0), contractor=clean(fp.cell(r, 18).value) or 'Not assigned', consultant=consultant(fp.cell(r, 21).value),
                  floor=clean(fp.cell(r, 22).value).lower() in ('yes',), emps=[clean(fp.cell(r, c).value) for c in (23, 26, 29) if clean(fp.cell(r, c).value)], obs=0, idx=len(P))
