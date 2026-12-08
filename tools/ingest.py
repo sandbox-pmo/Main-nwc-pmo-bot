@@ -16,7 +16,7 @@ class IngestError(Exception):
 
 STATUS = {  # Arabic status (column "حالة المشروع") -> (key, English)
     'متقدم': ('ahead', 'Ahead of Schedule'), 'منتظم': ('ontrack', 'On Schedule'), 'متأخر': ('delay', 'Delayed'), 'متعثر': ('trouble', 'Troubled'),
-    'ايقاف كلي': ('susp', 'Fully Suspended'), 'استلام ابتدائي': ('handover', 'Initial Handover'), 'انهاء تعاقد': ('terminated', 'Contract Termination'),
+    'ايقاف كلي': ('susp', 'Fully Suspended'), 'استلام ابتدائي': ('handover', 'Initial Handover'), 'انهاء تعاقد': ('terminated', 'Contract Termination'), 'فسخ عقد': ('terminated', 'Contract Termination'), 'سحب المشروع': ('trouble', 'Withdrawn'),
     'مكتمل التنفيذ': ('completed', 'Completed'),
 }
 AREA_EN = {'المدينة المنورة': 'Madinah', 'تبوك': 'Tabuk'}
