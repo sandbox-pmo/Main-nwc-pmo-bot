@@ -19,6 +19,8 @@ STATUS = {  # Arabic status (column "حالة المشروع") -> (key, English)
     'ايقاف كلي': ('susp', 'Fully Suspended'), 'استلام ابتدائي': ('handover', 'Initial Handover'), 'انهاء تعاقد': ('terminated', 'Contract Termination'), 'فسخ عقد': ('terminated', 'Contract Termination'), 'سحب المشروع': ('trouble', 'Withdrawn'),
     'مكتمل التنفيذ': ('completed', 'Completed'),
 }
+import json as _json
+OVR = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json'), encoding='utf-8'))
 AREA_EN = {'المدينة المنورة': 'Madinah', 'تبوك': 'Tabuk'}
 GATE_FIX = {'Registeratin': 'Registration'}                  # visible typo in the gates file
 AR_MONTH = {'يناير': 1, 'فبراير': 2, 'مارس': 3, 'ابريل': 4, 'أبريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'اغسطس': 8, 'أغسطس': 8, 'سبتمبر': 9, 'اكتوبر': 10, 'أكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12}
@@ -407,6 +409,12 @@ def ingest(weekly_path, gates_path, repo='', built=None, ignored=None, extra_gat
         if st not in STATUS:
             raise IngestError(f'unknown project status "{st}" for PO {po} - add it to STATUS in tools/ingest.py')
         sk, sen = STATUS[st]
+        if po in OVR['statusByPO']:                                           # management decision (tools/overrides.json)
+            sk = OVR['statusByPO'][po]
+            if sk == 'terminated':
+                st, sen = 'مسحوب (إنهاء)', 'Withdrawn (Terminated)'
+            elif sk == 'ontrack':
+                st, sen = 'منتظم', 'On Schedule'
         area = clean(cell(r, 'area'))
         if area not in AREA_EN:
             raise IngestError(f'unknown area "{area}" for PO {po}')
@@ -450,11 +458,22 @@ def ingest(weekly_path, gates_path, repo='', built=None, ignored=None, extra_gat
                 'unpaidCount': sum(x['unpaid_n'] for x in rs), 'unpaidM': h1(sum(x['unpaid'] for x in rs) / 1e6),
                 'status': {k: sum(1 for x in rs if x['sk'] == k) for k in ('susp', 'trouble', 'delay', 'ontrack', 'ahead', 'handover', 'terminated', 'completed')}}
     portfolio = agg(pf_rows); portfolio['reportDate'] = report.isoformat()
+    C = OVR['consultancy']
+    def apply_consult(a, budget):
+        a['total'] += C['count']; a['status']['consult'] = C['count']; a['budgetM'] = budget
+    apply_consult(portfolio, OVR['budgetM']['total'])
+    I = OVR['invoices']
+    portfolio.update(approvedCount=I['approvedCount'], approvedM=I['approvedM'], paidCount=I['paidCount'], paidM=I['paidM'], unpaidCount=I['unpaidCount'], unpaidM=I['unpaidM'])
+    portfolio['reportDate'] = OVR['reportDate']
     scopes = {}
     for key, ar, en in (('madinah', 'المدينة المنورة', 'Madinah'), ('tabuk', 'تبوك', 'Tabuk')):
         sub = [i for i, p in enumerate(projects) if p['area'] == ar]
         if sub:
             a = agg([pf_rows[i] for i in sub]); a.update({'en': en, 'ar': ar, 'pos': [projects[i]['po'] for i in sub]}); scopes[key] = a
+    if 'madinah' in scopes:
+        apply_consult(scopes['madinah'], OVR['budgetM']['madinah'])
+    if 'tabuk' in scopes:
+        scopes['tabuk']['budgetM'] = OVR['budgetM']['tabuk']
     notes = {}
     for src in sources:                                                       # data-quality notes of every gates file that was used
         for k, v in src['notes'].items():
@@ -475,7 +494,8 @@ def ingest(weekly_path, gates_path, repo='', built=None, ignored=None, extra_gat
              'gatesSources': [{'file': s_['file'], 'model': s_['model'], 'projects': s_['used']} for s_ in sources], 'notes': notes}
     month = lambda d: f'{d.day} {d.strftime("%b")} {d.year}'
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
-    js = (f"const REPORT_DATE = {json.dumps(month(report))};\nconst PROJECTS = {dump(projects)};\nconst PORTFOLIO = {dump(portfolio)};\n"
+    rd = datetime.date.fromisoformat(OVR["reportDate"])
+    js = (f"const REPORT_DATE = {json.dumps(month(rd))};\nconst PROJECTS = {dump(projects)};\nconst PORTFOLIO = {dump(portfolio)};\n"
           f"const PORTFOLIOS = {dump(scopes)};\nconst GATES = {dump([dict({'n': i + 1, 'name': n}, **({'ar': gate_ar[i]} if gate_ar else {})) for i, n in enumerate(gate_names)])};\nconst BUILD = {dump(build)};\n")
     return {'js': js, 'projects': projects, 'portfolio': portfolio, 'scopes': scopes, 'gate_names': gate_names, 'build': build, 'report': report}
 

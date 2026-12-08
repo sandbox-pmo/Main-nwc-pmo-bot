@@ -100,7 +100,7 @@ def main():
         if missing:
             raise ingest.IngestError('the drop folder needs both files; missing: ' + ', '.join('weekly progress file' if m == 'weekly' else 'gates schedule file' for m in missing))
         # nothing new since the last run (same files, same code) -> nothing to do
-        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py'))).encode()).hexdigest()
+        key = hashlib.sha256(('|'.join(sha(p) for k in ('weekly', 'gates') for p in cands[k]) + build_site.src_hash(src) + build_site.read(os.path.join(HERE, 'ingest.py')) + build_site.read(os.path.join(HERE, 'overrides.json'))).encode()).hexdigest()
         old = json.load(open(state_path)) if os.path.exists(state_path) else {}
         if old.get('key') == key and os.path.exists(os.path.join(root, 'index.html')) and not a.force:
             print(f"No change: the {len(cands['weekly']) + len(cands['gates'])} files in drop/ were already processed.")

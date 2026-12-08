@@ -1,0 +1,17 @@
+{
+  "_note": "Management decisions of 8 Dec 2026 (deck EVP Tabuk visit, 06 Dec 2026, reconciled). Applied on every build so weekly updates keep them.",
+  "reportDate": "2026-12-05",
+  "statusByPO": {
+    "901240386": "terminated",
+    "901240327": "terminated",
+    "901250275": "terminated",
+    "901250110": "terminated",
+    "901240075": "terminated",
+    "901240123": "terminated",
+    "901230253": "terminated",
+    "901240282": "ontrack"
+  },
+  "consultancy": {"count": 5, "budgetM": 780.0, "area": "المدينة المنورة"},
+  "budgetM": {"total": 4162.0, "madinah": 3482.0, "tabuk": 680.0},
+  "invoices": {"approvedCount": 1243, "approvedM": 1270.89, "paidCount": 1123, "paidM": 1182.38, "unpaidCount": 120, "unpaidM": 88.514}
+}

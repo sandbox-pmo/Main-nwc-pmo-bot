@@ -17,10 +17,11 @@ const ST = {
   ontrack: {ar:'منتظم',     en:'On Schedule',       dot:'🔵'},
   ahead:   {ar:'متقدم',     en:'Ahead of Schedule', dot:'🟢'},
   handover:{ar:'استلام ابتدائي', en:'Initial Handover',     dot:'🟦'},
-  terminated:{ar:'انهاء تعاقد',  en:'Contract Termination', dot:'🟤'},
+  terminated:{ar:'مسحوب (إنهاء)', en:'Withdrawn (Terminated)', dot:'🟤'},
   completed:{ar:'مكتمل التنفيذ', en:'Completed',     dot:'⚪'},
+  consult:{ar:'عقود استشارية', en:'Consultancy', dot:'🔷'},
 };
-const ST_ORDER = ['susp','trouble','delay','ontrack','ahead','handover','terminated','completed'];
+const ST_ORDER = ['susp','trouble','delay','ontrack','ahead','handover','terminated','completed','consult'];
 
 /* Field labels exactly as requested by the client (English / Arabic) */
 const LBL = {
@@ -126,7 +127,7 @@ const FLAG_TEST = {
   hopartial: p => !!p.hoPartial,
 };
 const FLAG_NAME   = {partial:'partially suspended', suspended:'suspended', zero:'zero progress', hopartial:'partial initial handover'};
-const STATUS_NAME = {susp:'Fully Suspended', trouble:'Troubled', delay:'Delayed', ontrack:'On Schedule', ahead:'Ahead of Schedule', completed:'Completed', handover:'Initial Handover', terminated:'Contract Termination', critical:'Critical (delayed, troubled, suspended)'};
+const STATUS_NAME = {susp:'Fully Suspended', trouble:'Troubled', delay:'Delayed', ontrack:'On Schedule', ahead:'Ahead of Schedule', completed:'Completed', handover:'Initial Handover', terminated:'Withdrawn (Terminated)', consult:'Consultancy', critical:'Critical (delayed, troubled, suspended)'};
 
 /* English words/places -> the Arabic stem used in the project names */
 const ALIAS_DEF = [
@@ -680,7 +681,8 @@ const PF_BARS = [
   ['trouble', 'Troubled',          'متعثر',         'troubled'],
   ['susp',    'Fully Suspended',   'ايقاف كلي',     'fully suspended'],
   ['handover','Initial Handover',  'استلام ابتدائي','initial handover', true],
-  ['terminated','Contract Termination','انهاء تعاقد','terminated', true],
+  ['terminated','Withdrawn (Terminated)','مسحوب (إنهاء)','withdrawn terminated', true],
+  ['consult', 'Consultancy',        'عقود استشارية', 'consultancy', true],
   ['completed','Completed',        'مكتمل التنفيذ', 'completed', false, true],
 ];
 function portfolioHtml(scope){
